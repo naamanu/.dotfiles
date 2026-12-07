@@ -3,7 +3,7 @@
 ## One-Command Setup
 
 ```sh
-bash <(curl -s https://raw.githubusercontent.com/naamanu/.dotfiles/main/setup.sh)
+bash <(curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/naamanu/.dotfiles/main/setup.sh)
 ```
 
 This single command will:
