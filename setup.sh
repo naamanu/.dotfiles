@@ -461,7 +461,7 @@ elif [ "$PLATFORM" = "linux" ]; then
         ln -sf /usr/bin/batcat ~/.local/bin/bat 2>/dev/null || true
         ln -sf /usr/bin/fdfind ~/.local/bin/fd 2>/dev/null || true
         # Debian/Ubuntu package Neovim far behind stable (noble: 0.9.5), but
-        # the nvim config needs >= 0.10 (vim.uv). Install the official
+        # the nvim config needs >= 0.12 (vim.pack). Install the official
         # release tarball under ~/.local instead; ~/.local/bin shadows any
         # apt-installed /usr/bin/nvim.
         nvim_tmp="$(mktemp -d)"
