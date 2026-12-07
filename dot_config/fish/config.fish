@@ -22,8 +22,9 @@ fish_add_path -ga $HOME/.local/share/fnm/aliases/default/bin
 # ======================
 # Platform-specific paths
 # ======================
-# Tool-specific snippets (antigravity, orbstack, rustup, texlive) live in
-# conf.d/; only the entries with no file of their own are here.
+# Tool-specific snippets (antigravity, java, nvm, orbstack, texlive) live in
+# conf.d/; the macOS-only ones are kept off Linux by .chezmoiignore. Only the
+# entries with no file of their own are here.
 switch (uname)
     case Darwin
         fish_add_path -ga "$HOME/Library/Application Support/Coursier/bin"

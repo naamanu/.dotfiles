@@ -43,7 +43,7 @@ exit
 
 **Setting up on a new machine (full bootstrap — chezmoi + tools + post-setup):**
 ```sh
-bash <(curl -s https://raw.githubusercontent.com/naamanu/.dotfiles/main/setup.sh)
+bash <(curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/naamanu/.dotfiles/main/setup.sh)
 ```
 
 Or deploy dotfiles only (no tool installation):

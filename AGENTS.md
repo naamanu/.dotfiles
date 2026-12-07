@@ -39,8 +39,7 @@ hand edit may be ahead of the source tree; do not blindly re-apply over it.
 
 ## Machine-local files — never add these to chezmoi
 
-- `~/.emacs.d/custom.el` (per-machine `package-selected-packages`),
-  `~/.emacs.d/local-pre.el`, `~/.emacs.d/local-post.el`
+- `~/.emacs.d/custom.el` (per-machine `package-selected-packages`)
 - `~/.emacs.d/elpa/`, `~/.emacs.d/var/`, `~/.emacs.d/tree-sitter/`, `~/.emacs.d/package-quickstart.el*`
 - fish variables (`fish_variables`), caches, `.DS_Store`, Claude Code state
 
@@ -50,13 +49,16 @@ hand edit may be ahead of the source tree; do not blindly re-apply over it.
 | :--- | :--- |
 | Emacs | `emacs --batch -l ~/.emacs.d/init.el` — must exit 0 with no warnings (`--batch` implies `-q`; init.el loads early-init.el and activates packages itself in that case) |
 | Emacs (daemon) | `emacs --daemon=check && emacsclient -s check -e '(featurep (quote evil))' && emacsclient -s check -e '(kill-emacs)'` |
-| Neovim | `nvim --headless +qa`; deprecations: `nvim --headless '+checkhealth vim.deprecated' '+qa'` |
+| Neovim | `nvim --headless +qa`, then `nvim --headless '+luafile .github/scripts/nvim-modules.lua' +qa` from the source repo (the first exits 0 even when a module fails to load); deprecations: `nvim --headless '+checkhealth vim.deprecated' '+qa'` |
 | Neovim (plugins) | first start installs from `vim.pack.add`; updates: `:lua vim.pack.update()`, review, `:write`; then `chezmoi add ~/.config/nvim/nvim-pack-lock.json` |
 | fish | `fish -n <file>` |
-| tmux | `tmux -L test -f ~/.tmux.conf start-server` |
+| tmux | `tmux -L test -f /dev/null new-session -d; tmux -L test source-file ~/.tmux.conf; tmux -L test kill-server` — `source-file` must exit 0 (`start-server` exits 0 even on a broken config) |
 | shell scripts | `bash -n setup.sh`; `shellcheck` when available |
 | ghostty | `ghostty +validate-config` — must exit 0 |
 | desktop | `desktop-theme --dry-run` (writes nothing); `desktop-theme --check` |
+
+CI (`.github/workflows/ci.yml`) runs these on every push to `main` and every
+pull request, against a clean `chezmoi apply` on Linux and macOS.
 
 ## Conventions
 
@@ -86,13 +88,14 @@ default theme, mode line and keys. **One file, `init.el`** (~330 lines), plus
 - OCaml: tuareg, eglot + ocamllsp, ocaml-eglot, utop/dune (from the opam
   switch's site-lisp), and the home-grown `fp-repl`, `dune-transient`,
   `ocaml-spec-kit` (mli-lens) from `~/workspace/elisp/`.
-- Notes: Denote (markdown-yaml in `~/notes`, byte-compatible with Neovim's
-  `core/notes.lua`), denote-journal/markdown, consult-denote; Org agenda +
+- Notes: Denote (markdown-yaml in `~/notes`), denote-journal/markdown,
+  consult-denote; Org agenda +
   capture over `~/org`. Keys: `C-c n` notes, `C-c a` agenda, `C-c c` capture.
 
 Eglot formats on save when the server can (ormolu via hls, ocamlformat via
 ocamllsp, clang-format via clangd); Python uses ruff directly. Font: stock
-Menlo at 16pt (`set-face-attribute 'default`). Theme: monokai-theme, dark in
+Menlo at 16pt on macOS, SauceCodePro Nerd Font Mono at 12pt on Linux
+(`set-face-attribute 'default`). Theme: monokai-theme, dark in
 both modes; `my/apply-theme-mode` is a no-op and `theme-mode --check` reports
 it as fixed. monokai-theme 3.5.3 boxes the mode line with `:style
 unspecified`, which Emacs 31 rejects in GUI frames: init.el loads the theme

@@ -390,7 +390,7 @@ theme failed and Emacs stayed on the stock look."
 
 (defconst my/notes-directory
   (file-name-as-directory (expand-file-name (or (getenv "NOTES_DIR") "~/notes")))
-  "Denote notes, shared with Neovim (lua/naamanu/core/notes.lua).")
+  "Directory of Denote notes; $NOTES_DIR overrides the default ~/notes.")
 
 (defconst my/org-directory (file-name-as-directory (expand-file-name "~/org"))
   "Org agenda and capture files.")

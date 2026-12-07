@@ -5,17 +5,53 @@
 # and performs post-install setup.
 #
 # Usage:
-#   bash <(curl -s https://raw.githubusercontent.com/naamanu/.dotfiles/main/setup.sh)
+#   bash <(curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/naamanu/.dotfiles/main/setup.sh)
+#
+# Error handling: deliberately no `set -e`. One failed install must not stop
+# the rest, so each step records its failure in FAILED_PACKAGES and the run
+# ends with a list of what to retry. Unassigned variables are caught
+# statically instead: shellcheck (SC2154) runs on this file in CI.
 #
 ############################
 
+# The whole script is the body of main(), called from the last line, so bash
+# has to read the file to the end before anything runs. A download cut off
+# part-way is then a syntax error, not a half-finished install.
+main() {
+
 FAILED_PACKAGES=()
+
+# Not set in every container or cron environment.
+USER="${USER:-$(id -un)}"
+
+# Download a URL to a file: HTTPS only, follow redirects, and fail on an HTTP
+# error instead of saving the error page.
+fetch() {
+    curl --proto '=https' --tlsv1.2 -fsSL "$1" -o "$2"
+}
+
+# run_installer <url> <interpreter> [args...]
+# Runs an upstream install script from a complete local copy. Piping curl
+# into a shell would execute whatever arrived before a dropped connection.
+run_installer() {
+    local url="$1" interp="$2" tmp rc=0
+    shift 2
+    tmp="$(mktemp -d)" || return 1
+    if fetch "$url" "$tmp/install.sh"; then
+        "$interp" "$tmp/install.sh" ${1+"$@"} || rc=$?
+    else
+        echo "Error: could not download $url" >&2
+        rc=1
+    fi
+    rm -rf "$tmp"
+    return "$rc"
+}
 
 # ── Optional components ───────────────────────────────────────
 #
 # Docker is heavyweight and not needed on every machine, so it is opt-in:
 #
-#   INSTALL_DOCKER=1 bash <(curl -s https://raw.githubusercontent.com/naamanu/.dotfiles/main/setup.sh)
+#   INSTALL_DOCKER=1 bash <(curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/naamanu/.dotfiles/main/setup.sh)
 #
 INSTALL_DOCKER="${INSTALL_DOCKER:-0}"
 
@@ -84,7 +120,7 @@ fi
 if ! command -v chezmoi &> /dev/null; then
     echo ""
     echo "Installing chezmoi..."
-    sh -c "$(curl -fsLS get.chezmoi.io)" -- -b "$HOME/.local/bin"
+    run_installer https://get.chezmoi.io sh -b "$HOME/.local/bin"
 else
     echo "chezmoi already installed."
 fi
@@ -154,7 +190,7 @@ if [ "$PLATFORM" = "mac" ]; then
 
     if ! command -v brew &> /dev/null; then
         echo "Installing Homebrew..."
-        /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+        run_installer https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh /bin/bash
         if [[ $(uname -m) == 'arm64' ]]; then
             grep -qxF 'eval "$(/opt/homebrew/bin/brew shellenv)"' ~/.zprofile 2>/dev/null || \
                 echo 'eval "$(/opt/homebrew/bin/brew shellenv)"' >> ~/.zprofile
@@ -309,8 +345,8 @@ if [ "$PLATFORM" = "mac" ]; then
     echo "Installing ML/AI & scientific tools..."
     # jupyterlab and ipython are uv tools (shared section), not brew formulae.
     brew_install pandoc typst ollama
-    # Org LaTeX previews render through dvisvgm; core.el points it at the
-    # texlive formula's TEXMF tree.
+    # Org LaTeX previews render through dvisvgm; fish's conf.d/texlive.fish
+    # points it at the texlive formula's TEXMF tree.
     brew_install dvisvgm
     brew_cask_install mactex-no-gui
 
@@ -332,8 +368,7 @@ if [ "$PLATFORM" = "mac" ]; then
     # Default monospace everywhere (Emacs, Ghostty, GNOME); Nerd Fonts names
     # its Source Code Pro build SauceCodePro.
     brew_cask_install font-sauce-code-pro-nerd-font
-    # Icon glyphs for nerd-icons/doom-modeline when the main font is not a
-    # Nerd Font (core.el routes the private-use ranges to it).
+    # Icon glyphs for when the main font is not a Nerd Font.
     brew_cask_install font-symbols-only-nerd-font
 
     # fzf key bindings come from functions/fish_user_key_bindings.fish
@@ -450,7 +485,7 @@ elif [ "$PLATFORM" = "linux" ]; then
 
     if ! command -v starship &> /dev/null; then
         echo "Installing starship..."
-        curl -sS https://starship.rs/install.sh | sh -s -- -y || FAILED_PACKAGES+=(starship)
+        run_installer https://starship.rs/install.sh sh -y || FAILED_PACKAGES+=(starship)
     fi
 
     echo ""
@@ -525,7 +560,7 @@ elif [ "$PLATFORM" = "linux" ]; then
 
     if ! command -v zoxide &> /dev/null; then
         echo "Installing zoxide..."
-        curl -sS https://raw.githubusercontent.com/ajeetdsouza/zoxide/main/install.sh | bash || FAILED_PACKAGES+=(zoxide)
+        run_installer https://raw.githubusercontent.com/ajeetdsouza/zoxide/main/install.sh bash || FAILED_PACKAGES+=(zoxide)
     fi
 
     echo ""
@@ -565,7 +600,7 @@ elif [ "$PLATFORM" = "linux" ]; then
     install_optional_pkg hurl
 
     if ! command -v atuin &> /dev/null; then
-        curl --proto '=https' --tlsv1.2 -LsSf https://setup.atuin.sh | sh || FAILED_PACKAGES+=(atuin)
+        run_installer https://setup.atuin.sh sh || FAILED_PACKAGES+=(atuin)
     fi
 
     echo ""
@@ -587,7 +622,7 @@ elif [ "$PLATFORM" = "linux" ]; then
 
     if ! command -v lazygit &> /dev/null; then
         echo "Installing lazygit..."
-        LAZYGIT_VERSION=$(curl -s "https://api.github.com/repos/jesseduffield/lazygit/releases/latest" | grep -Po '"tag_name": "v\K[^"]*')
+        LAZYGIT_VERSION=$(curl -fsSL "https://api.github.com/repos/jesseduffield/lazygit/releases/latest" | grep -Po '"tag_name": "v\K[^"]*')
         lazygit_tmp="$(mktemp -d)"
         if curl -fsSLo "$lazygit_tmp/lazygit.tar.gz" "https://github.com/jesseduffield/lazygit/releases/latest/download/lazygit_${LAZYGIT_VERSION}_Linux_${ARCH}.tar.gz" \
             && tar xf "$lazygit_tmp/lazygit.tar.gz" -C "$lazygit_tmp" lazygit; then
@@ -601,7 +636,7 @@ elif [ "$PLATFORM" = "linux" ]; then
     if ! command -v delta &> /dev/null; then
         echo "Installing git-delta..."
         if [ "$PKG_MGR" = "apt" ]; then
-            DELTA_VERSION=$(curl -s "https://api.github.com/repos/dandavison/delta/releases/latest" | grep -Po '"tag_name": "\K[^"]*')
+            DELTA_VERSION=$(curl -fsSL "https://api.github.com/repos/dandavison/delta/releases/latest" | grep -Po '"tag_name": "\K[^"]*')
             delta_tmp="$(mktemp -d)"
             if curl -fsSLo "$delta_tmp/delta.deb" "https://github.com/dandavison/delta/releases/latest/download/git-delta_${DELTA_VERSION}_${DEB_ARCH}.deb"; then
                 sudo dpkg -i "$delta_tmp/delta.deb" || FAILED_PACKAGES+=(git-delta)
@@ -636,18 +671,21 @@ elif [ "$PLATFORM" = "linux" ]; then
 
     if ! command -v uv &> /dev/null; then
         echo "Installing uv..."
-        curl -LsSf https://astral.sh/uv/install.sh | sh || FAILED_PACKAGES+=(uv)
+        run_installer https://astral.sh/uv/install.sh sh || FAILED_PACKAGES+=(uv)
     fi
 
     if ! command -v rustc &> /dev/null; then
         echo "Installing Rust..."
-        curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
-        source "$HOME/.cargo/env"
+        if run_installer https://sh.rustup.rs sh -y; then
+            source "$HOME/.cargo/env"
+        else
+            FAILED_PACKAGES+=(rust)
+        fi
     fi
 
     if ! command -v go &> /dev/null; then
         echo "Installing Go..."
-        GO_VERSION=$(curl -s 'https://go.dev/VERSION?m=text' | head -1 | sed 's/go//')
+        GO_VERSION=$(curl -fsSL 'https://go.dev/VERSION?m=text' | head -1 | sed 's/go//')
         go_tmp="$(mktemp -d)"
         if curl -fsSLo "$go_tmp/go.tar.gz" "https://go.dev/dl/go${GO_VERSION}.linux-${DEB_ARCH}.tar.gz"; then
             sudo rm -rf /usr/local/go
@@ -769,10 +807,11 @@ elif [ "$PLATFORM" = "linux" ]; then
         echo "Installing Docker..."
         if ! command -v docker &> /dev/null; then
             if [ "$PKG_MGR" = "apt" ]; then
-                curl -fsSL https://get.docker.com -o get-docker.sh
-                sudo sh get-docker.sh
-                sudo usermod -aG docker "$USER"
-                rm get-docker.sh
+                if run_installer https://get.docker.com sudo sh; then
+                    sudo usermod -aG docker "$USER"
+                else
+                    FAILED_PACKAGES+=(docker)
+                fi
             else
                 install_pkg docker docker-compose
                 sudo systemctl start docker
@@ -783,7 +822,7 @@ elif [ "$PLATFORM" = "linux" ]; then
 
         if ! command -v lazydocker &> /dev/null; then
             echo "Installing lazydocker..."
-            curl https://raw.githubusercontent.com/jesseduffield/lazydocker/master/scripts/install_update_linux.sh | bash || FAILED_PACKAGES+=(lazydocker)
+            run_installer https://raw.githubusercontent.com/jesseduffield/lazydocker/master/scripts/install_update_linux.sh bash || FAILED_PACKAGES+=(lazydocker)
         fi
     else
         echo "Skipping Docker (set INSTALL_DOCKER=1 to install Docker + lazydocker)."
@@ -808,7 +847,7 @@ elif [ "$PLATFORM" = "linux" ]; then
     fi
 
     if ! command -v ollama &> /dev/null; then
-        curl -fsSL https://ollama.com/install.sh | sh || FAILED_PACKAGES+=(ollama)
+        run_installer https://ollama.com/install.sh sh || FAILED_PACKAGES+=(ollama)
     fi
 
     echo ""
@@ -816,7 +855,7 @@ elif [ "$PLATFORM" = "linux" ]; then
     if ! command -v ghostty &> /dev/null; then
         if [ "$PKG_MGR" = "apt" ]; then
             sudo apt install -y libgtk-4-dev libadwaita-1-dev git
-            /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/mkasberg/ghostty-ubuntu/HEAD/install.sh)" || FAILED_PACKAGES+=(ghostty)
+            run_installer https://raw.githubusercontent.com/mkasberg/ghostty-ubuntu/HEAD/install.sh /bin/bash || FAILED_PACKAGES+=(ghostty)
         elif [ "$PKG_MGR" = "pacman" ]; then
             echo "Note: Install ghostty from AUR using your AUR helper"
             echo "Example: yay -S ghostty"
@@ -860,8 +899,7 @@ elif [ "$PLATFORM" = "linux" ]; then
     # Default monospace everywhere (Emacs, Ghostty, GNOME); Nerd Fonts names
     # its Source Code Pro build SauceCodePro.
     install_nerd_font SourceCodePro SauceCodeProNerdFont
-    # Icon glyphs for nerd-icons/doom-modeline when the main font is not a
-    # Nerd Font (core.el routes the private-use ranges to it).
+    # Icon glyphs for when the main font is not a Nerd Font.
     install_nerd_font NerdFontsSymbolsOnly SymbolsNerdFont
 
     # Iosevka Comfy publishes no release archive, so the Homebrew cask builds
@@ -1005,13 +1043,7 @@ echo "Running post-install setup..."
 # user-scoped PATH location, so no sudo access is required.
 if ! command -v slack &> /dev/null; then
     echo "Installing Slack CLI..."
-    slack_tmp="$(mktemp -d)"
-    if curl -fsSL https://downloads.slack-edge.com/slack-cli/install.sh -o "$slack_tmp/install.sh"; then
-        bash "$slack_tmp/install.sh" || FAILED_PACKAGES+=(slack-cli)
-    else
-        FAILED_PACKAGES+=(slack-cli)
-    fi
-    rm -rf "$slack_tmp"
+    run_installer https://downloads.slack-edge.com/slack-cli/install.sh bash || FAILED_PACKAGES+=(slack-cli)
 else
     echo "Slack CLI already installed."
 fi
@@ -1120,13 +1152,7 @@ if ! command -v shfmt &> /dev/null && command -v go &> /dev/null; then
 fi
 
 if ! command -v rustup &> /dev/null; then
-    rustup_tmp="$(mktemp -d)"
-    if curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs -o "$rustup_tmp/rustup-init.sh"; then
-        sh "$rustup_tmp/rustup-init.sh" -y --profile minimal || FAILED_PACKAGES+=(rustup)
-    else
-        FAILED_PACKAGES+=(rustup)
-    fi
-    rm -rf "$rustup_tmp"
+    run_installer https://sh.rustup.rs sh -y --profile minimal || FAILED_PACKAGES+=(rustup)
 fi
 export PATH="$HOME/.cargo/bin:$PATH"
 
@@ -1142,13 +1168,8 @@ if [ "$PLATFORM" = linux ] && ! command -v lua-language-server &> /dev/null; the
 fi
 
 if [ "$PLATFORM" = linux ] && ! command -v ghcup &> /dev/null; then
-    ghcup_tmp="$(mktemp -d)"
-    if curl --proto '=https' --tlsv1.2 -sSf https://get-ghcup.haskell.org -o "$ghcup_tmp/ghcup.sh"; then
-        BOOTSTRAP_HASKELL_NONINTERACTIVE=1 BOOTSTRAP_HASKELL_MINIMAL=1 sh "$ghcup_tmp/ghcup.sh" || FAILED_PACKAGES+=(ghcup)
-    else
-        FAILED_PACKAGES+=(ghcup)
-    fi
-    rm -rf "$ghcup_tmp"
+    BOOTSTRAP_HASKELL_NONINTERACTIVE=1 BOOTSTRAP_HASKELL_MINIMAL=1 \
+        run_installer https://get-ghcup.haskell.org sh || FAILED_PACKAGES+=(ghcup)
 fi
 export PATH="$HOME/.ghcup/bin:$PATH"
 if command -v ghcup &> /dev/null; then
@@ -1286,7 +1307,7 @@ echo "Manual next steps:"
 step=0
 next_step() { step=$((step + 1)); echo "  $step. $1"; }
 next_step "Restart your terminal (or log out and back in)"
-next_step "Start nvim once: vim.pack installs its 5 plugins and the treesitter parsers"
+next_step "Start nvim once: vim.pack installs its plugins and the treesitter parsers"
 next_step "After gh auth login:  gh extension install dlvhdr/gh-dash  (tmux prefix G)"
 if [ "$PLATFORM" = "mac" ]; then
     next_step "Zotero: install Better BibTeX, auto-export the library to ~/notes/references.bib"
@@ -1303,3 +1324,7 @@ echo ""
 echo "Docker was skipped. To include it, re-run with INSTALL_DOCKER=1."
 fi
 echo ""
+
+}
+
+main ${1+"$@"}

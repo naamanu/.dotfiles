@@ -1,7 +1,8 @@
 # Porting a skill from Codex
 
-The originals live in `~/.codex/skills`. They are not chezmoi-managed, so they exist on this
-machine only; the Claude copies in the dotfiles tree are the durable ones.
+The originals live in `~/.codex/skills`, chezmoi-managed as `dot_codex/skills`. The two sets are
+maintained separately on purpose: a Claude skill is a rewrite of its Codex original, not a copy,
+so names and contents differ.
 
 A port is a rewrite. A copy that still says `$technical-researcher` is a bug.
 
