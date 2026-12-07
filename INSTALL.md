@@ -46,7 +46,7 @@ To edit a config: `chezmoi edit ~/.config/fish/config.fish --apply`
 - CLI: neovim, ripgrep, fd, fzf, bat, eza, jq, yq (mikefarah), tldr (tealdeer on Linux), age, btop, yazi, atuin, glow, dust, procs, hyperfine, tokei, just, watchexec, ast-grep, xh, hurl, Slack CLI
   (on Debian/Ubuntu, neovim and the tree-sitter CLI come from official GitHub
   release binaries into `~/.local` — the apt packages are too old for this
-  config, which needs Neovim ≥ 0.10 and tree-sitter CLI ≥ 0.22; Emacs likewise
+  config, which needs Neovim ≥ 0.12 and tree-sitter CLI ≥ 0.22; Emacs likewise
   comes from the classic snap, since apt ships 29 and the config targets 30)
 - Languages: Node.js (fnm), Python (uv), Rust (rustup, with rust-analyzer/clippy/rustfmt), Go (gopls, delve, goimports, gofumpt, golangci-lint; both editors use gopls, and debug through Delve: nvim-dap / dape), Lua
 - Java: OpenJDK 21, Maven, Gradle, Eclipse JDT LS (Homebrew on macOS; install JDT LS separately on Linux). Both editors use JDT LS; project wrappers take precedence for builds/tests.
@@ -133,10 +133,11 @@ and reload:
 tmux source-file ~/.tmux.conf
 ```
 
-### Neovim: `attempt to index field 'uv' (a nil value)` on startup
-The running nvim is older than 0.10 (typically the distro package shadowing
-the tarball install). Check `nvim --version` and that `~/.local/bin` precedes
-`/usr/bin` in `$PATH`; re-run setup.sh to install the official tarball.
+### Neovim: `attempt to index field 'pack'` or `'uv' (a nil value)` on startup
+The running nvim is older than 0.12 (typically the distro package shadowing
+the tarball install); `dev-doctor` reports it as `OLD` under "Version floors".
+Check `nvim --version` and that `~/.local/bin` precedes `/usr/bin` in `$PATH`;
+re-run setup.sh to install the official tarball.
 
 ## Updating
 

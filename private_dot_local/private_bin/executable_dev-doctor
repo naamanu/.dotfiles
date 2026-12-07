@@ -56,7 +56,7 @@ EOF
 
 # Version floors the editor configs depend on: tool|minimum|how to read the version.
 FLOORS=$(cat <<'EOF'
-nvim|0.10.0|nvim --version | sed -n '1s/^NVIM v//p'
+nvim|0.12.0|nvim --version | sed -n '1s/^NVIM v//p'
 tree-sitter|0.22.0|tree-sitter --version | awk '{print $2}'
 fish|4.0.0|fish --version | awk '{print $3}'
 tmux|3.3|tmux -V | awk '{print $2}' | tr -d a-z
