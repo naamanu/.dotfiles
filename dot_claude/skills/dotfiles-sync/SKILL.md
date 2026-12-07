@@ -19,9 +19,12 @@ applied copy in `$HOME`. A change is not done until both match.
    path only: `chezmoi apply ~/.config/nvim`, never a bare `chezmoi apply`.
 3. **Verify** with the matching command:
    - Emacs: `emacs --batch -l ~/.emacs.d/init.el` → exit 0, no warnings
-   - Neovim: `nvim --headless +qa`
+   - Neovim: `nvim --headless +qa`, then
+     `nvim --headless "+luafile $(chezmoi source-path)/.github/scripts/nvim-modules.lua" +qa`
+     (the first exits 0 even when a module fails to load)
    - fish: `fish -n <changed file>`
-   - tmux: `tmux -L test -f ~/.tmux.conf start-server`
+   - tmux: `tmux -L test -f /dev/null new-session -d; tmux -L test source-file ~/.tmux.conf; tmux -L test kill-server`
+     — `source-file` must exit 0 (`start-server` exits 0 even on a broken config)
    - shell scripts: `bash -n <script>`, plus `shellcheck` if available
 4. **Sync back**: `chezmoi add <target-path>` for each changed file.
 5. **Confirm clean**: `chezmoi status` shows nothing for the touched paths.
@@ -30,7 +33,7 @@ applied copy in `$HOME`. A change is not done until both match.
 
 ## Never import into chezmoi
 
-`~/.emacs.d/custom.el`, `local-pre.el`, `local-post.el`, `elpa/`, `var/`,
+`~/.emacs.d/custom.el`, `elpa/`, `var/`,
 `tree-sitter/`; `fish_variables`; caches; `.DS_Store`; `~/.claude` state
 (projects, history, shell-snapshots — see `.chezmoiignore`). If `chezmoi add`
 is about to pick one of these up, stop.

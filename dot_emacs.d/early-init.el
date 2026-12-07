@@ -3,11 +3,11 @@
 ;;; Commentary:
 ;; Runs before init.el, before package.el activates the installed packages
 ;; and before the first frame is drawn.  Keep it small: anything that does
-;; not have to happen this early belongs in elisp/core.el.
+;; not have to happen this early belongs in init.el.
 
 ;;; Code:
 
-;; Raise the GC ceiling for startup; core.el restores a working value once the
+;; Raise the GC ceiling for startup; init.el restores a working value once the
 ;; session is up.
 (setq gc-cons-threshold most-positive-fixnum
       gc-cons-percentage 0.6)

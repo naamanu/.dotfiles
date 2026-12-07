@@ -3,13 +3,11 @@ dot_emacs.d/tree-sitter
 dot_emacs.d/recentf
 dot_emacs.d/places
 dot_emacs.d/history
-dot_emacs.d/projectile-bookmarks.eld
 dot_emacs.d/desktop/
 dot_emacs.d/undo/
 dot_emacs.d/eln-cache/
 dot_emacs.d/auto-save-list/
 dot_emacs.d/var/
-dot_emacs.d/org-roam.db
 dot_emacs.d/#*#
 dot_emacs.d/*~
 .DS_Store

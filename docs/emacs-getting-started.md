@@ -294,8 +294,8 @@ This config is built so you can *find* commands instead of recalling them:
   ```sh
   emacs --batch -l ~/.emacs.d/init.el --eval '(message "ok")'
   ```
-- **Machine-specific tweaks** (fonts, paths, secrets) go in `~/.emacs.d/local-pre.el`
-  or `local-post.el` — both load automatically and are never committed to the dotfiles.
+- **Machine-specific tweaks** (fonts, paths, secrets) go in `~/.emacs.d/custom.el`,
+  which `init.el` loads when it exists and which is never committed to the dotfiles.
 
 ---
 
