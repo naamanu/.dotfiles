@@ -27,6 +27,8 @@ setup.sh
 # .system/ is shipped and reinstalled by Codex itself; node_modules restores from package-lock.json.
 .codex/skills/.system
 .codex/skills/**/node_modules
+# Same for the Claude port of scandinavian-design's verification scripts.
+.claude/skills/**/node_modules
 # Held out of this public repo pending confirmation of its origin (no LICENSE/author recorded).
 .codex/skills/ui-ux-pro-max
 

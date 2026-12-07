@@ -1,0 +1,4 @@
+interface:
+  display_name: "Topic Practice"
+  short_description: "Practice repository topics with adaptive exercises"
+  default_prompt: "Use $topic-practice to quiz me on what I am learning in this folder."
