@@ -45,6 +45,10 @@ setup.sh
 .config/aerospace
 .zprofile
 Library
+# fish snippets that only ever look at Homebrew or macOS app paths.
+.config/fish/conf.d/java.fish
+.config/fish/conf.d/orbstack.fish
+.config/fish/conf.d/texlive.fish
 {{ end }}
 
 # lazygit reads ~/Library/Application Support/lazygit on macOS and
